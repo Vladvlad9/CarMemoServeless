@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>CarMemo</title>
+  <link rel="stylesheet" href="/platinum.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<main>
+  <header class="brand">CarMemo<button id="settings" hidden aria-label="Профиль" data-icon="settings"></button></header>
+  <section id="loading" role="status">
+    <h1>Открываем гараж…</h1><p></p><button id="retry" hidden>Повторить</button>
+  </section>
+  <section id="garage" hidden>
+    <div class="hero">
+      <img id="hero" src="/car.png" alt="" width="1942" height="809">
+      <button id="photoEdit" hidden>＋ Фото</button>
+    </div>
+    <div id="heroCredit"></div>
+    <small id="photoNotice" role="status"></small>
+    <div id="empty" hidden>
+      <h1>Ваш первый автомобиль</h1>
+      <p>Добавьте машину, чтобы вести учёт пробега в CarMemo.</p>
+      <button class="primary wide add">＋ Добавить автомобиль</button>
+    </div>
+    <div id="vehicle" hidden>
+      <header>
+        <button id="choose"><span></span> ›</button>
+        <button id="update" class="primary" data-icon="refresh">Обновить</button>
+      </header>
+      <div id="km"></div>
+      <h2>До замены</h2>
+      <div class="cards"></div>
+      <small>Интервалы появятся после добавления записей об обслуживании.</small>
+    </div>
+  </section>
+  <section id="history" hidden><h1>История</h1><p>Записей об обслуживании пока нет.</p></section>
+  <section id="expenses" hidden><h1>Расходы</h1><p>Расходов пока нет.</p></section>
+  <section id="profile" hidden>
+    <h1></h1><button class="wide add">＋ Добавить автомобиль</button>
+    <details hidden>
+      <summary>Админ-панель</summary>
+      <header>
+        <h2>Пользователи <strong id="total"></strong></h2>
+        <button id="refresh">Обновить</button>
+      </header>
+      <div id="notice" role="status"></div>
+      <ul></ul>
+      <nav hidden aria-label="Страницы пользователей">
+        <button id="prev">Назад</button>
+        <span id="page"></span>
+        <button id="next">Далее</button>
+      </nav>
+    </details>
+  </section>
+  <nav id="tabs" hidden>
+    <button data-tab="garage" data-icon="car">Гараж</button>
+    <button data-tab="history" data-icon="clock">История</button>
+    <button class="primary add" data-icon="plus" aria-label="Добавить автомобиль"></button>
+    <button data-tab="expenses" data-icon="coins">Расходы</button>
+    <button data-tab="profile" data-icon="person">Профиль</button>
+  </nav>
+</main>
+<dialog aria-labelledby="heading">
+  <header><h2 id="heading"></h2><button id="close" aria-label="Закрыть">✕</button></header>
+  <div id="cars"></div>
+  <form>
+    <fieldset>
+      <label>Марка<input name="brand" placeholder="BMW" required maxlength="60" pattern=".*\S.*"></label>
+      <label>Модель<input name="model" placeholder="320d" required maxlength="60" pattern=".*\S.*"></label>
+      <label>Год выпуска<input name="year" type="number" inputmode="numeric" min="1886" placeholder="2018" required></label>
+    </fieldset>
+    <label id="distance">Текущий пробег, км<input name="mileage" type="number" inputmode="numeric" min="0" max="9999999" placeholder="184520" required></label>
+    <div id="photoFields">
+      <label class="picker">
+        <img id="preview" alt="Предпросмотр фото" hidden>
+        <span>＋ Загрузить своё фото</span>
+        <input id="upload" type="file" accept="image/*" aria-label="Выбрать фото автомобиля">
+      </label>
+      <div id="draftCredit"></div>
+      <button type="button" id="clearPhoto" hidden>Убрать фото</button>
+    </div>
+    <p role="alert"></p>
+    <button class="primary wide" type="submit">Сохранить</button>
+  </form>
+</dialog>
+</body></html>
