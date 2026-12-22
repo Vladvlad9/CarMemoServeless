@@ -1,0 +1,12 @@
+{
+  "name": "CarMemoBot",
+  "private": true,
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0"
+  },
+  "scripts": {
+    "deploy": "node_modules/.bin/tgcloud push",
+    "status": "node_modules/.bin/tgcloud status",
+    "run": "node_modules/.bin/tgcloud run"
+  }
+}
