@@ -1,5 +1,5 @@
 {
-  "static": { "source": "miniapp" },
+  "static": { "source": "miniapp/dist" },
   // Run a task (tgcloud/tasks/<name>.js) on a schedule: cron, 5 fields, UTC.
   // "schedules": {
   //   "daily-digest": { "task": "digest", "cron": "0 6 * * *" }

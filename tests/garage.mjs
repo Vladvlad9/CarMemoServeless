@@ -7,7 +7,18 @@ db.exec(`CREATE TABLE users(telegram_id INTEGER PRIMARY KEY);
   INSERT INTO users VALUES(1),(2);
   CREATE TABLE vehicles(id INTEGER PRIMARY KEY, user_id INTEGER, brand TEXT, model TEXT,
     year INTEGER, mileage INTEGER, is_default INTEGER, is_archived INTEGER DEFAULT 0,
-    mileage_updated_at INTEGER, updated_at INTEGER);`);
+    mileage_updated_at INTEGER DEFAULT (unixepoch()), updated_at INTEGER);
+  CREATE TABLE mileage_history(id INTEGER PRIMARY KEY, vehicle_id INTEGER NOT NULL,
+    mileage INTEGER NOT NULL, source TEXT NOT NULL, recorded_at INTEGER NOT NULL,
+    created_at INTEGER DEFAULT (unixepoch()));
+  INSERT INTO vehicles(id,user_id,mileage,mileage_updated_at) VALUES(10,3,200,1000);`);
+const setupSource = readFileSync(new URL('../tgcloud/tasks/setupMileageHistory.js', import.meta.url), 'utf8');
+const setup = Function('db', setupSource.replace(/^import .*$/gm,'').replace('export default','return'))({
+  run: sql => ({ rowsAffected: db.prepare(sql).run().changes }),
+});
+assert.equal((await setup()).initialized, 1);
+assert.equal((await setup()).initialized, 0);
+assert.equal(db.prepare('SELECT recorded_at FROM mileage_history WHERE vehicle_id=10').get().recorded_at, 1000);
 const source = readFileSync(new URL('../tgcloud/endpoints/garage.js', import.meta.url), 'utf8');
 const query = ([sql, params]) => db.prepare(sql).all(...params);
 const garage = Function('db','EndpointError','sql',source.replace(/^import .*$/gm,'').replace('export default','return'))(
@@ -28,4 +39,34 @@ await assert.rejects(call(2,update));
 assert.equal((await call(1,update)).car.mileage,123);
 await assert.rejects(call(1,{...update,mileage:100}));
 assert.equal(db.prepare('SELECT sum(is_default) AS n FROM vehicles').get().n,1);
-console.log('Garage checks passed');
+await call(1,update);
+const history = () => db.prepare('SELECT mileage,source FROM mileage_history WHERE vehicle_id=? ORDER BY id')
+  .all(car.id).map(row => [row.mileage,row.source]);
+assert.deepEqual(history(), [[0,'initial'],[123,'manual']]);
+db.exec(`CREATE TRIGGER simulate_error BEFORE INSERT ON mileage_history
+  BEGIN SELECT RAISE(ABORT,'history unavailable'); END`);
+await assert.rejects(call(1,{...update,mileage:124}), /history unavailable/);
+await assert.rejects(call(1,add), /history unavailable/);
+const cars = (await call(1,{action:'list'})).cars;
+assert.equal(cars.length,2);
+assert.equal(cars[0].mileage,123);
+assert.equal(history().length,2);
+console.log('Garage and mileage history checks passed');
+
+const request = {action:'history',id:car.id};
+assert.deepEqual((await call(2,request)).entries,[]);
+await assert.rejects(call(1,{...request,before:{time:'bad'}}));
+assert.deepEqual((await call(1,request)).entries.map(r=>[r.mileage,r.delta,r.source]),
+  [[123,123,'manual'],[0,null,'initial']]);
+db.exec('DROP TRIGGER simulate_error');
+for(let mileage=124;mileage<=144;mileage++) await call(1,{...update,mileage});
+db.exec('UPDATE mileage_history SET recorded_at=1000');
+const first = await call(1,request);
+assert.equal(first.entries.length,20);
+assert.equal(first.entries[19].delta,1);
+const second = await call(1,{...request,before:first.next});
+assert.deepEqual(second.entries.map(r=>r.mileage),[124,123,0]);
+assert.equal(second.next,null);
+db.prepare('UPDATE vehicles SET is_archived=1 WHERE id=?').run(car.id);
+assert.deepEqual((await call(1,request)).entries,[]);
+console.log('History access, deltas and pagination passed');

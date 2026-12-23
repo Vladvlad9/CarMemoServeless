@@ -66,3 +66,16 @@ export const vehiclePhotos = table('vehicle_photos', {
 }, (t) => ({
   size: check('chk_photo_size', sql`length(${t.image}) between 4 and 45000`),
 }));
+
+export const mileageHistory = table('mileage_history', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  vehicleId: integer('vehicle_id').notNull(),
+  mileage: integer('mileage').notNull(), // km
+  source: text('source').notNull(),
+  recordedAt: integer('recorded_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+}, (t) => ({
+  timeline: index('idx_mileage_history_vehicle_time').on(t.vehicleId, t.recordedAt, t.id),
+  mileage: check('chk_history_mileage', sql`${t.mileage} >= 0`),
+  source: check('chk_history_source', sql`${t.source} in ('initial', 'manual', 'service', 'bot')`),
+}));
