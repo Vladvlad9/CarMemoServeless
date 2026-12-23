@@ -2,11 +2,26 @@
   "name": "CarMemoBot",
   "private": true,
   "devDependencies": {
-    "@tgcloud/cli": "^0.3.0"
+    "@tgcloud/cli": "^0.3.0",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vue-tsc": "^3.4.4"
   },
   "scripts": {
-    "deploy": "node_modules/.bin/tgcloud push",
+    "deploy": "npm run build && tgcloud push",
     "status": "node_modules/.bin/tgcloud status",
-    "run": "node_modules/.bin/tgcloud run"
+    "run": "node_modules/.bin/tgcloud run",
+    "dev": "vite miniapp",
+    "typecheck": "vue-tsc -p miniapp/tsconfig.json",
+    "build": "npm run typecheck && vite build miniapp",
+    "test": "node tests/garage.mjs && node tests/photos.mjs",
+    "test:ui": "npm run build && node tests/miniapp.mjs",
+    "deploy:ui": "npm run build && tgcloud push miniapp/dist"
+  },
+  "dependencies": {
+    "vue": "^3.5.48"
   }
 }
