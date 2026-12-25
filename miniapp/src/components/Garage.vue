@@ -2,6 +2,8 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import type { Mode, Vehicle, Photo } from '../types'
 import { km } from '../format'
+import { settings } from '../preferences'
+import { call } from '../api'
 import { api } from '../api'
 import { photoUrl } from '../photo'
 import Icon from './Icon.vue'
@@ -31,7 +33,24 @@ async function load() {
     loading.value = false
   }
 }
-onMounted(load)
+const notices = ref<string[]>([])
+onMounted(async () => {
+  load()
+  if (!props.car || !settings.enabled) return
+  const id = props.car.id
+  try {
+    const result = await call<{ items: { vehicleId: number; text: string }[] }>(
+      'preferences',
+      { action: 'reminders' },
+    )
+    if (active)
+      notices.value = result.items
+        .filter((i) => i.vehicleId === id)
+        .map((i) => i.text)
+  } catch {
+    /* The garage remains usable offline. */
+  }
+})
 onUnmounted(() => {
   active = false
 })
@@ -88,7 +107,23 @@ onUnmounted(() => {
       <button style="width: 100%; margin: 12px 0" @click="emit('parts')">
         <Icon name="cart" />Списки запчастей
       </button>
+      <aside v-if="notices.length" class="notices">
+        <b>Напоминания</b>
+        <div v-for="(n, i) in notices" :key="i">{{ n }}</div>
+      </aside>
       <ServiceIntervals :car="car" />
     </div>
   </section>
 </template>
+<style scoped>
+.notices {
+  background: var(--surface);
+  padding: 14px 16px;
+  border-radius: 16px;
+  line-height: 1.55;
+  font-size: 14px;
+}
+.notices b {
+  color: var(--accent);
+}
+</style>

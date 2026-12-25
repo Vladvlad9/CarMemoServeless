@@ -1,20 +1,31 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { api, telegram, errorText } from './api'
-import type { Profile, Vehicle, Photo, Mode, Tab } from './types'
+import type { Profile, Vehicle, Photo, Mode, Tab, Inventory } from './types'
 
 import AddSheet from './components/AddSheet.vue'
 import Parts from './components/Parts.vue'
 import Expenses from './components/Expenses.vue'
 import Garage from './components/Garage.vue'
 import History from './components/History.vue'
+import MyGarage from './components/MyGarage.vue'
+import { apply } from './preferences'
+import ProfileSections from './components/ProfileSections.vue'
 import ProfileCard from './components/ProfileCard.vue'
 import Admin from './components/Admin.vue'
 import VehicleDialog from './components/VehicleDialog.vue'
 import Icon from './components/Icon.vue'
 
+const garagePanel = ref<InstanceType<typeof MyGarage>>()
 const profile = ref<Profile>()
 const cars = ref<Vehicle[]>([])
+const archived = ref<Vehicle[]>([])
+const managed = ref<Vehicle>()
+function inventory(data: Inventory, primary = false) {
+  cars.value = data.cars
+  archived.value = data.archived
+  if (primary || !selected.value) selectedId.value = cars.value[0]?.id
+}
 const selectedId = ref<number>()
 const selected = computed(() =>
   cars.value.find((car) => car.id === selectedId.value),
@@ -66,8 +77,8 @@ async function start() {
   try {
     const user = await api.profile()
     title.value = 'Открываем гараж…'
-    cars.value = (await api.list()).cars
-    selectedId.value = cars.value[0]?.id
+    inventory(await api.list())
+    apply(user.settings)
     profile.value = user
   } catch (e) {
     title.value = 'Не удалось открыть приложение'
@@ -148,9 +159,25 @@ onMounted(() => {
       <section v-else id="profile">
         <h1>Профиль</h1>
         <ProfileCard :profile="profile" />
-        <button class="wide add" @click="mode = 'add'">
-          ＋ Добавить автомобиль
-        </button>
+        <MyGarage
+          ref="garagePanel"
+          :cars="cars"
+          :archived="archived"
+          @add="mode = 'add'"
+          @select="select"
+          @inventory="inventory"
+          @manage="
+            (car, action) => {
+              managed = car
+              mode = action
+            }
+          "
+        />
+        <ProfileSections
+          :cars="cars"
+          :archived="archived"
+          @archive="garagePanel?.showArchive()"
+        />
         <Admin v-if="profile.isAdmin" />
       </section>
       <div v-if="confirmed" class="confirmation" role="status">
@@ -206,9 +233,16 @@ onMounted(() => {
     v-if="mode"
     :mode="mode"
     :cars="cars"
-    :car="selected"
-    :photo="selected && photos.get(selected.id)"
-    @close="mode = undefined"
+    :car="managed ?? selected"
+    :photo="
+      managed ? photos.get(managed.id) : selected && photos.get(selected.id)
+    "
+    @close="
+      () => {
+        mode = undefined
+        managed = undefined
+      }
+    "
     @select="select"
     @updated="
       (car) => (cars = cars.map((item) => (item.id === car.id ? car : item)))

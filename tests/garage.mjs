@@ -70,3 +70,26 @@ assert.equal(second.next,null);
 db.prepare('UPDATE vehicles SET is_archived=1 WHERE id=?').run(car.id);
 assert.deepEqual((await call(1,request)).entries,[]);
 console.log('History access, deltas and pagination passed');
+
+const defaultsSource=readFileSync(new URL('../tgcloud/tasks/setupVehicleDefaults.js',import.meta.url),'utf8')
+const defaults=Function('db',defaultsSource.replace(/^import .*$/gm,'').replace('export default','return'))({
+ run:sql=>db.exec(sql),get:sql=>db.prepare(sql).get()
+})
+db.exec('UPDATE vehicles SET is_archived=0; CREATE UNIQUE INDEX primary_car ON vehicles(user_id) WHERE is_default=1')
+assert.equal((await defaults()).installed,2)
+const id=cars[1].id
+for(const action of ['primary','archive','restore','edit']) await assert.rejects(call(2,{...add,action,id}))
+assert.equal((await call(1,{action:'primary',id})).cars[0].id,id)
+const edited=await call(1,{...add,action:'edit',id,model:'X5',mileage:99})
+assert.equal(edited.car.model,'X5')
+assert.equal(edited.car.mileage,0)
+const archived=await call(1,{action:'archive',id})
+assert.equal(archived.archived[0].id,id)
+assert.equal(archived.cars[0].id,car.id)
+await assert.rejects(call(1,{action:'primary',id}))
+assert.equal((await call(1,{action:'archive',id:car.id})).cars.length,0)
+await call(1,{action:'restore',id:car.id})
+assert.equal((await call(1,{action:'restore',id})).cars[0].id,car.id)
+assert.equal(db.prepare('SELECT sum(is_default) n FROM vehicles WHERE user_id=1').get().n,1)
+assert.equal((await call(1,request)).entries.length,20)
+console.log('Vehicle management checks passed')
