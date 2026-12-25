@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { settings } from '../preferences'
 import { computed, ref, watch } from 'vue'
 import { api } from '../api'
 import { km } from '../format'
@@ -66,7 +67,8 @@ const cards = computed(() =>
         class="card"
         :class="{
           due: card.remaining <= 0,
-          soon: card.remaining > 0 && card.remaining <= 1000 && !card.stale,
+          soon:
+            card.remaining > 0 && card.remaining <= settings.km && !card.stale,
         }"
       >
         <Icon :name="icons[card.category] ?? 'wrench'" />

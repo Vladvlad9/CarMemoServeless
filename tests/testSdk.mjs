@@ -32,7 +32,7 @@ export const hooks = registerHooks({
     if (specifier === 'sdk' || specifier === 'sdk/db') {
       return {
         shortCircuit: true,
-        url: 'data:text/javascript,export const {db,sql,EndpointError}=globalThis.testSdk',
+        url: 'data:text/javascript,export const {db,sql,EndpointError,api,tasks}=globalThis.testSdk',
       };
     }
     const result = next(specifier, ctx);

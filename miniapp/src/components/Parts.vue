@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { settings } from '../preferences'
 import { computed, onMounted, ref } from 'vue'
 import { call, errorText } from '../api'
 import type { Vehicle } from '../types'
@@ -58,7 +59,7 @@ function open(action: typeof mode.value, part?: Part) {
   error.value = ''
   draft.value = {
     name: part?.name ?? (action === 'rename' ? current.value!.name : ''),
-    currency: current.value?.currency ?? '',
+    currency: current.value?.currency ?? settings.currency,
     quantity: String((part?.quantityMilli ?? 1000) / 1000),
     unit: part?.unit ?? 'шт.',
     price: part?.price == null ? '' : String(part.price / 100),

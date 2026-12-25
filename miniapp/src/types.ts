@@ -1,6 +1,8 @@
+import type { Preferences } from './preferences'
 export type Tab = 'parts' | 'garage' | 'history' | 'expenses' | 'profile'
-export type Mode = 'choose' | 'add' | 'photo' | 'update'
+export type Mode = 'edit' | 'choose' | 'add' | 'photo' | 'update'
 export interface Profile {
+  settings: Preferences
   firstName: string
   lastName: string | null
   username: string | null
@@ -17,6 +19,11 @@ export interface VehicleInput {
 export interface Vehicle extends VehicleInput {
   id: number
 }
+export interface Inventory {
+  cars: Vehicle[]
+  archived: Vehicle[]
+}
+export type GarageAction = 'primary' | 'archive' | 'restore'
 export interface Credit {
   page: number
   author: string

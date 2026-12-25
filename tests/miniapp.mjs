@@ -47,6 +47,9 @@ try {
     window.Telegram = {
       WebApp: {
         ready() {},
+        requestWriteAccess(cb) {
+          cb(!!window.allowNotifications)
+        },
         initData: 'test',
         Serverless: {
           call(name, x, cb) {
@@ -137,8 +140,45 @@ try {
               mileage: 184520,
             }
             const admin = location.search !== '?empty'
+            const prefs = JSON.parse(
+              localStorage.getItem('prefs') || 'null',
+            ) || {
+              accent: 'platinum',
+              currency: 'BYN',
+              days: 7,
+              km: 500,
+              enabled: true,
+              telegram: false,
+            }
+            if (name === 'preferences') {
+              if (x.action === 'reminders')
+                return cb(null, {
+                  items: [{ vehicleId: 1, text: 'Пора обновить пробег' }],
+                })
+              localStorage.setItem('prefs', JSON.stringify(x))
+              return cb(null, { settings: x })
+            }
+            if (name === 'expenseTrash') {
+              if (x.action === 'restore') {
+                window.expenses.find((r) => r.id === x.id).deleted = false
+                return cb(null, { id: x.id })
+              }
+              return cb(null, {
+                items: window.expenses
+                  .filter((r) => r.deleted)
+                  .map((r) => ({
+                    ...r,
+                    date: r.expenseDate,
+                    category: 'Топливо',
+                    brand: 'BMW',
+                    model: '320d',
+                  })),
+                next: null,
+              })
+            }
             if (name === 'ensureUser')
               return cb(null, {
+                settings: prefs,
                 firstName: 'Влад',
                 lastName: admin ? 'Иванов' : null,
                 username: admin ? 'test_driver' : null,
@@ -224,12 +264,33 @@ try {
                   },
                 ],
               })
-            if (x.action === 'list')
-              return cb(null, {
+            if (name === 'garage') {
+              window.inventory ??= {
                 cars: admin
                   ? [car, { ...car, id: 2, brand: 'Audi', model: 'A4' }]
                   : [],
-              })
+                archived: [],
+              }
+              const { cars, archived } = window.inventory
+              if (x.action === 'edit') {
+                const item = cars.find((c) => c.id === x.id)
+                Object.assign(item, x)
+                return cb(null, { car: structuredClone(item) })
+              }
+              if (['primary', 'restore', 'archive'].includes(x.action)) {
+                const source = x.action === 'restore' ? archived : cars
+                const [item] = source.splice(
+                  source.findIndex((c) => c.id === x.id),
+                  1,
+                )
+                if (x.action === 'archive') archived.push(item)
+                else if (x.action === 'primary') cars.unshift(item)
+                else cars.push(item)
+                return cb(null, structuredClone(window.inventory))
+              }
+              if (x.action === 'list')
+                return cb(null, structuredClone(window.inventory))
+            }
             if (x.action === 'history')
               return cb(null, {
                 entries: [
@@ -273,7 +334,7 @@ try {
   for (const name of ['Зима', 'ТО']) {
     await click('button:has-text("Новый список")')
     await page.locator('.parts dialog input').first().fill(name)
-    assert.ok(await page.isDisabled('.parts dialog .primary'))
+    assert.equal(await page.inputValue('.parts dialog select'), 'BYN')
     assert.deepEqual(
       await page.locator('.parts dialog option:enabled').allTextContents(),
       ['BYN', 'EUR', 'USD'],
@@ -433,14 +494,72 @@ try {
   await visible('.profile-card h2:text-is("Влад Иванов")')
   await visible('.profile-card span:text-is("@test_driver")')
   await visible('.profile-card small:has-text("22 декабря 2026")')
+  await capture('profile-garage')
+  const manageCar = () => click('#myGarage .row:has-text("Audi")')
+  await manageCar()
+  await capture('manage-car')
+  await click('button:text-is("Изменить данные")')
+  await page.fill('input[name=model]', 'A6')
+  await click('dialog[open] [type=submit]')
+  await visible('#myGarage .row:has-text("A6")')
+  await manageCar()
+  await click('button:text-is("Сделать основным")')
+  await visible('#myGarage .row:first-child:has-text("Audi")')
+  await manageCar()
+  await click('button:text-is("Перенести в архив")')
+  await click('button:text-is("Отмена")')
+  await click('button:text-is("Перенести в архив")')
+  await click('button:text-is("Подтвердить перенос")')
+  await click('#myGarage .switch')
+  await manageCar()
+  await click('button:text-is("Восстановить автомобиль")')
+  await visible('#myGarage .row:first-child:has-text("BMW")')
+  await visible('#myGarage .row:has-text("A6")')
   await click('summary')
   await click('#next')
   await visible('#page:text("2 из 2")')
   await click('#refresh')
   await visible('#page:text("1 из 2")')
+  await click('#preferences button:has-text("Корзина расходов")')
+  await click('#preferences button:text-is("Восстановить")')
+  await visible('#preferences [role=status]')
+  assert.equal(await page.evaluate(() => window.expenses[0].deleted), false)
+  const closePref = () => click('#preferences [aria-label="Закрыть"]')
+  await closePref()
+  await click('#preferences button:has-text("Оформление")')
+  await click('#preferences button:text-is("Синий")')
+  await page.selectOption('#preferences select', 'USD')
+  await click('#preferences .primary')
+  await visible('#preferences span:text-is("USD")')
+  await click('#preferences button:has-text("Пробег и ТО")')
+  await capture('notifications')
+  await click('#preferences input[type=checkbox]:last-of-type >> nth=1')
+  await click('#preferences .primary')
+  await visible('#preferences [role=alert]')
+  assert.equal(
+    await page.evaluate(() => JSON.parse(localStorage.prefs).telegram),
+    false,
+  )
+  await page.evaluate(() => (window.allowNotifications = true))
+  await click('#preferences .primary')
+  await visible('#preferences button:has-text("В Telegram"):has-text("Вкл.")')
+  if (process.env.SHOTS)
+    await page
+      .locator('#preferences')
+      .screenshot({ path: join(process.env.SHOTS, 'sections.png') })
+  await click('#preferences button:has-text("Экспорт данных")')
+  await click('#preferences button:text-is("Подготовить файл")')
+  await visible('#preferences a[download]')
+  await closePref()
   await page.goto('https://test.local/?broken')
   await tab('profile')
   await visible('.avatar:text-is("ВИ")')
+  await visible('#preferences span:text-is("USD")')
+  await click('#tabs .add')
+  await click('[data-action=expense]')
+  assert.equal(await page.inputValue('#expenseForm [name=currency]'), 'USD')
+  await click('dialog[open] [aria-label="Закрыть"]')
+
   await page.goto('https://test.local/?empty')
   await visible('#empty')
   await capture('empty')

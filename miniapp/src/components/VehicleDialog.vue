@@ -22,13 +22,14 @@ const dialog = ref<HTMLDialogElement>()
 const mode = ref(props.mode)
 const titles = {
   choose: 'Мой гараж',
+  edit: 'Изменить автомобиль',
   add: 'Добавить автомобиль',
   photo: 'Фото автомобиля',
   update: 'Обновить пробег',
 }
-const brand = ref('')
-const model = ref('')
-const year = ref<number>()
+const brand = ref(mode.value === 'edit' ? (props.car?.brand ?? '') : '')
+const model = ref(mode.value === 'edit' ? (props.car?.model ?? '') : '')
+const year = ref<number | undefined>(mode.value === 'edit' ? props.car?.year : undefined)
 const mileage = ref(mode.value === 'update' ? props.car?.mileage : undefined)
 const draft = ref(mode.value === 'photo' ? props.photo?.data : null)
 const credit = ref(mode.value === 'photo' ? props.photo?.credit : null)
@@ -38,7 +39,21 @@ const error = ref('')
 const created = ref<Vehicle>()
 let revision = 0
 
-onMounted(() => dialog.value?.showModal())
+let original = props.photo
+onMounted(async () => {
+  dialog.value?.showModal()
+  if (mode.value !== 'photo' || original || !props.car) return
+  preparing.value = true
+  try {
+    original = await api.photo(props.car.id)
+    draft.value = original.data
+    credit.value = original.credit
+  } catch (e) {
+    error.value = errorText(e)
+  } finally {
+    preparing.value = false
+  }
+})
 function close() {
   if (saving.value) return
   dialog.value?.close()
@@ -80,7 +95,14 @@ async function save() {
   saving.value = true
   error.value = ''
   try {
-    if (mode.value === 'update' && props.car) {
+    if (mode.value === 'edit' && props.car) {
+      const { car } = await api.edit(props.car.id, {
+        brand: brand.value,
+        model: model.value,
+        year: Number(year.value),
+      })
+      emit('updated', car)
+    } else if (mode.value === 'update' && props.car) {
       const { car } = await api.update(props.car.id, Number(mileage.value))
       emit('updated', car)
     } else {
@@ -97,12 +119,12 @@ async function save() {
         mode.value = 'photo'
       }
       const id = created.value?.id ?? props.car?.id
-      const previous = created.value ? null : props.photo?.data
+      const previous = created.value ? null : original?.data
       const data = draft.value ?? null
       if (
         id &&
         (data !== previous ||
-          (!created.value && props.photo?.credit && !credit.value))
+          (!created.value && original?.credit && !credit.value))
       ) {
         await api.savePhoto(id, data)
         emit('photo', id, { data, credit: null })
@@ -143,7 +165,7 @@ async function save() {
       </button>
     </div>
     <form v-else @submit.prevent="save">
-      <fieldset v-if="mode === 'add'" :disabled="saving">
+      <fieldset v-if="mode === 'add' || mode === 'edit'" :disabled="saving">
         <label
           >Марка<input
             v-model.trim="brand"
@@ -174,7 +196,7 @@ async function save() {
             required
         /></label>
       </fieldset>
-      <label v-if="mode !== 'photo'" id="distance"
+      <label v-if="mode === 'add' || mode === 'update'" id="distance"
         >Текущий пробег, км<input
           v-model.number="mileage"
           :disabled="saving"
@@ -186,7 +208,7 @@ async function save() {
           placeholder="184520"
           required
       /></label>
-      <div v-if="mode !== 'update'" id="photoFields">
+      <div v-if="mode === 'add' || mode === 'photo'" id="photoFields">
         <label class="picker">
           <img
             v-if="draft"
@@ -199,7 +221,7 @@ async function save() {
           }}</span>
           <input
             id="upload"
-            :disabled="saving"
+            :disabled="saving || preparing"
             type="file"
             accept="image/*"
             aria-label="Выбрать фото автомобиля"
@@ -221,7 +243,11 @@ async function save() {
       <button
         class="primary wide"
         type="submit"
-        :disabled="saving || preparing"
+        :disabled="
+          saving ||
+          preparing ||
+          (mode === 'photo' && !original && !created && !draft)
+        "
       >
         {{ saving ? 'Сохраняем…' : 'Сохранить' }}
       </button>

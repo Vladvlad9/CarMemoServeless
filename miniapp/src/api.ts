@@ -1,5 +1,7 @@
 import type {
   Profile,
+  Inventory,
+  GarageAction,
   ServiceCategory,
   ServiceCursor,
   ServiceInput,
@@ -16,6 +18,7 @@ import type {
 
 interface WebApp {
   ready(): void
+  requestWriteAccess?: (callback: (allowed: boolean) => void) => void
   initData: string
   Serverless?: {
     call<T>(
@@ -94,7 +97,11 @@ export const api = {
     ),
   profile: () => call<Profile>('ensureUser', {}),
   users: (page: number) => call<UserPage>('adminUsers', { page }),
-  list: () => call<{ cars: Vehicle[] }>('garage', { action: 'list' }),
+  manage: (action: GarageAction, id: number) =>
+    call<Inventory>('garage', { action, id }),
+  edit: (id: number, input: Omit<VehicleInput, 'mileage'>) =>
+    call<{ car: Vehicle }>('garage', { ...input, action: 'edit', id }),
+  list: () => call<Inventory>('garage', { action: 'list' }),
   add: (input: VehicleInput) =>
     call<{ car: Vehicle }>('garage', { action: 'add', ...input }),
   update: (id: number, mileage: number) =>

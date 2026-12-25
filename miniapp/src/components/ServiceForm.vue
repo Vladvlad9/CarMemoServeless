@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { settings } from '../preferences'
 import { ref, onMounted, watch } from 'vue'
 import { currencies, money } from '../expenses'
 import { api, errorText } from '../api'
@@ -17,7 +18,7 @@ const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
 const serviceDate = ref(today)
 const parts = ref('')
 const labor = ref('')
-const currency = ref('EUR')
+const currency = ref(settings.currency)
 const intervalKm = ref<number | ''>('')
 const intervalMonths = ref<number | ''>('')
 const notes = ref('')

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { settings } from '../preferences'
 import { ref, onMounted } from 'vue'
 import {
   expensesApi,
@@ -15,7 +16,7 @@ const vehicleId = ref(props.car.id)
 const categories = ref<Category[]>([])
 const categoryId = ref<number>()
 const amount = ref('')
-const currency = ref<ExpenseInput['currency']>('BYN')
+const currency = ref<ExpenseInput['currency']>(settings.currency)
 const date = ref(localDate())
 const mileage = ref<number | ''>('')
 const notes = ref('')
