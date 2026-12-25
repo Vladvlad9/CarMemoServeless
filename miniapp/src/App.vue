@@ -3,8 +3,12 @@ import { ref, computed, onMounted } from 'vue'
 import { api, telegram, errorText } from './api'
 import type { Profile, Vehicle, Photo, Mode, Tab } from './types'
 
+import AddSheet from './components/AddSheet.vue'
+import Parts from './components/Parts.vue'
+import Expenses from './components/Expenses.vue'
 import Garage from './components/Garage.vue'
 import History from './components/History.vue'
+import ProfileCard from './components/ProfileCard.vue'
 import Admin from './components/Admin.vue'
 import VehicleDialog from './components/VehicleDialog.vue'
 import Icon from './components/Icon.vue'
@@ -16,6 +20,26 @@ const selected = computed(() =>
   cars.value.find((car) => car.id === selectedId.value),
 )
 const photos = ref(new Map<number, Photo>())
+const sheet = ref<'menu' | 'service' | 'expense'>()
+const historyView = ref<'mileage' | 'service'>('mileage')
+const savedCount = ref(0)
+const confirmed = ref(false)
+let confirmationTimer: ReturnType<typeof setTimeout>
+const confirmation = ref('')
+function saved(vehicleId: number) {
+  const expense = sheet.value === 'expense'
+  confirmation.value = expense ? 'Расход сохранён' : 'Обслуживание сохранено'
+  sheet.value = undefined
+  selectedId.value = vehicleId
+  if (!expense) historyView.value = 'service'
+  savedCount.value++
+  navigate(expense ? 'expenses' : 'history')
+  confirmed.value = true
+  clearTimeout(confirmationTimer)
+  confirmationTimer = setTimeout(() => {
+    confirmed.value = false
+  }, 3000)
+}
 const mode = ref<Mode>()
 const tab = ref<Tab>('garage')
 const title = ref('')
@@ -24,7 +48,7 @@ const retry = ref(false)
 const tabs = [
   ['garage', 'car', 'Гараж'],
   ['history', 'clock', 'История'],
-  ['add', 'plus', 'Добавить автомобиль'],
+  ['add', 'plus', 'Добавить'],
   ['expenses', 'coins', 'Расходы'],
   ['profile', 'person', 'Профиль'],
 ] as const
@@ -53,6 +77,7 @@ async function start() {
 }
 
 function navigate(target: Tab) {
+  confirmed.value = false
   tab.value = target
   window.scrollTo(0, 0)
 }
@@ -70,7 +95,6 @@ onMounted(() => {
   telegram?.ready()
   start()
 })
-
 </script>
 <template>
   <main>
@@ -95,33 +119,50 @@ onMounted(() => {
         :key="selectedId"
         :car="selected"
         :photo="selected && photos.get(selected.id)"
+        @parts="navigate('parts')"
         @edit="mode = $event"
         @loaded="(id, photo) => photos.set(id, photo)"
       />
+      <Parts
+        v-else-if="tab === 'parts' && selected"
+        :key="selected.id"
+        :car="selected"
+        @back="navigate('garage')"
+      />
       <History
         v-else-if="tab === 'history'"
+        :key="savedCount"
+        v-model:view="historyView"
         v-model="selectedId"
         :cars="cars"
         @add="mode = 'add'"
       />
-      <section v-else-if="tab === 'expenses'" id="expenses">
-        <h1>Расходы</h1>
-        <p>Расходов пока нет.</p>
-      </section>
+      <Expenses
+        v-else-if="tab === 'expenses'"
+        :key="savedCount"
+        v-model="selectedId"
+        :cars="cars"
+        @expense="sheet = 'expense'"
+        @add="mode = 'add'"
+      />
       <section v-else id="profile">
-        <h1>{{ profile.firstName }}</h1>
+        <h1>Профиль</h1>
+        <ProfileCard :profile="profile" />
         <button class="wide add" @click="mode = 'add'">
           ＋ Добавить автомобиль
         </button>
         <Admin v-if="profile.isAdmin" />
       </section>
+      <div v-if="confirmed" class="confirmation" role="status">
+        {{ confirmation }}
+      </div>
       <nav id="tabs">
         <template v-for="[target, icon, label] in tabs" :key="target">
           <button
             v-if="target === 'add'"
             class="primary add"
             :aria-label="label"
-            @click="mode = 'add'"
+            @click="sheet = 'menu'"
           >
             <Icon name="plus" />
           </button>
@@ -138,6 +179,29 @@ onMounted(() => {
     </template>
   </main>
 
+  <AddSheet
+    v-if="sheet"
+    :key="sheet"
+    :page="sheet"
+    :cars="cars"
+    :car="selected"
+    @close="sheet = undefined"
+    @expense="sheet = 'expense'"
+    @service="sheet = 'service'"
+    @parts="
+      () => {
+        sheet = undefined
+        navigate('parts')
+      }
+    "
+    @saved="saved"
+    @vehicle="
+      (action) => {
+        sheet = undefined
+        mode = action
+      }
+    "
+  />
   <VehicleDialog
     v-if="mode"
     :mode="mode"
@@ -152,3 +216,19 @@ onMounted(() => {
     @photo="(id, photo) => photos.set(id, photo)"
   />
 </template>
+
+<style scoped>
+.confirmation {
+  position: fixed;
+  bottom: calc(96px + var(--bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #101011;
+  border-radius: 24px;
+  padding: 10px 18px;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+</style>
