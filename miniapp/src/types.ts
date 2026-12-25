@@ -1,7 +1,11 @@
-export type Tab = 'garage' | 'history' | 'expenses' | 'profile'
+export type Tab = 'parts' | 'garage' | 'history' | 'expenses' | 'profile'
 export type Mode = 'choose' | 'add' | 'photo' | 'update'
 export interface Profile {
   firstName: string
+  lastName: string | null
+  username: string | null
+  photoUrl: string | null
+  createdAt: string
   isAdmin: boolean
 }
 export interface VehicleInput {
@@ -43,4 +47,59 @@ export interface UserPage {
   total: number
   pages: number
   rows: User[]
+}
+
+export interface ServiceCategory {
+  id: number
+  code: string
+  name: string
+  icon: string | null
+  sortOrder: number
+}
+
+export interface ServiceCursor {
+  id: number
+  serviceDate: string
+}
+
+export interface ServicePart {
+  id: number
+  name: string
+  quantityMilli: number
+  unit: string
+  listName: string
+}
+export interface PurchasedPart extends ServicePart {
+  price: number | null
+  currency: string
+  listId: number
+}
+export interface ServiceInput {
+  vehicleId: number
+  categoryId: number
+  title: string
+  mileage: number
+  serviceDate: string
+  previousRecordId?: number | null
+  partsCost?: number | null
+  laborCost?: number | null
+  currency?: string | null
+  notes?: string | null
+  intervalKm?: number | null
+  intervalMonths?: number | null
+}
+
+export interface ServiceRecord extends Required<ServiceInput> {
+  purchasedParts: ServicePart[]
+  id: number
+  createdAt: number
+  updatedAt: number
+}
+
+export interface ServiceInterval {
+  id: number
+  title: string
+  category: string
+  mileage: number
+  intervalKm: number
 }

@@ -1,5 +1,11 @@
 <script setup lang="ts">
 const paths = {
+  cart: 'M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0M19 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+  wrench:
+    'M21 7a6 6 0 0 1-8 6L6 20a2 2 0 0 1-3-3l7-7a6 6 0 0 1 7-8l-4 4 4 4 4-4Z',
+  gauge: 'M3 19a10 10 0 1 1 18 0H3ZM12 15l5-6M6 13h1M12 7v1',
+  arrow: 'M9 6l6 6-6 6',
+  close: 'M6 6l12 12M6 18L18 6',
   car: 'M3 17v-6l3-6h12l3 6v6H3ZM3 11h18M6 14h2m8 0h2M4 17v2m16-2v2',
   clock: 'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',
   plus: 'M4 12h16M12 4v16',

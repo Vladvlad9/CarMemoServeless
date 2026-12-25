@@ -5,20 +5,17 @@ import { km } from '../format'
 import { api } from '../api'
 import { photoUrl } from '../photo'
 import Icon from './Icon.vue'
+import ServiceIntervals from './ServiceIntervals.vue'
 import Credit from './Credit.vue'
 
 const props = defineProps<{ car?: Vehicle; photo?: Photo }>()
 const emit = defineEmits<{
+  parts: []
   edit: [mode: Mode]
   loaded: [id: number, photo: Photo]
 }>()
 const loading = ref(false)
 const failed = ref(false)
-const cards = [
-  ['oil', 'Масло'],
-  ['filter', 'Фильтр'],
-  ['brake', 'Колодки'],
-] as const
 let active = true
 async function load() {
   const id = props.car?.id
@@ -88,16 +85,10 @@ onUnmounted(() => {
         </button>
       </header>
       <div id="km">{{ km(car.mileage) }}</div>
-      <h2>До замены</h2>
-      <div class="cards">
-        <div v-for="[icon, name] in cards" :key="icon" class="card">
-          <Icon :name="icon" />{{ name }}
-          <div class="ring"><b>—</b>км</div>
-        </div>
-      </div>
-      <small
-        >Интервалы появятся после добавления записей об обслуживании.</small
-      >
+      <button style="width: 100%; margin: 12px 0" @click="emit('parts')">
+        <Icon name="cart" />Списки запчастей
+      </button>
+      <ServiceIntervals :car="car" />
     </div>
   </section>
 </template>

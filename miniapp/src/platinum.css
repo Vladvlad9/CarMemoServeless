@@ -153,41 +153,6 @@ small {
   font-weight: 800;
   letter-spacing: -0.05em;
 }
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 0 -4px;
-}
-.card {
-  background: linear-gradient(130deg, #28282a, #1e1e20);
-  border-radius: 16px;
-  text-align: center;
-  padding: 14px 6px;
-  font-size: clamp(13px, 3.8vw, 16px);
-  font-weight: 600;
-}
-.card svg {
-  display: block;
-  margin: 0 auto 6px;
-  width: 30px;
-  height: 30px;
-}
-.ring {
-  display: grid;
-  place-content: center;
-  aspect-ratio: 1;
-  border: 7px solid #444447;
-  border-radius: 50%;
-  margin: 12px auto 0;
-  width: 90%;
-  font-size: 13px;
-  color: var(--muted);
-}
-.ring b {
-  color: var(--accent);
-  font-size: 21px;
-}
 #tabs {
   position: fixed;
   bottom: 0;
@@ -395,4 +360,19 @@ li {
 }
 #historyStatus:empty {
   display: none;
+}
+
+#expenses select, #expenseForm select {
+  display:block;
+  width:100%;
+  min-width:0;
+  color:inherit;
+  font:inherit;
+  font-size:16px;
+  background:var(--surface);
+  border:1px solid #38383b;
+  padding:10px;
+  border-radius:13px;
+  margin-top:5px;
+  min-height:44px;
 }

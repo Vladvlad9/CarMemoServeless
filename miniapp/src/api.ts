@@ -1,5 +1,11 @@
 import type {
   Profile,
+  ServiceCategory,
+  ServiceCursor,
+  ServiceInput,
+  PurchasedPart,
+  ServiceInterval,
+  ServiceRecord,
   Vehicle,
   VehicleInput,
   Photo,
@@ -31,7 +37,7 @@ export const telegram = window.Telegram?.WebApp
 export function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Не удалось выполнить запрос.'
 }
-function call<T>(endpoint: string, input: object): Promise<T> {
+export function call<T>(endpoint: string, input: object): Promise<T> {
   return new Promise((resolve, reject) => {
     const sdk = telegram?.Serverless
     if (!telegram?.initData || !sdk)
@@ -63,6 +69,29 @@ function call<T>(endpoint: string, input: object): Promise<T> {
   })
 }
 export const api = {
+  serviceIntervals: (vehicleId: number) =>
+    call<{ intervals: ServiceInterval[] }>('getServiceIntervals', {
+      vehicleId,
+    }),
+  serviceCategories: () =>
+    call<{ categories: ServiceCategory[] }>('getServiceCategories', {}),
+  purchasedParts: (vehicleId: number) =>
+    call<{ parts: PurchasedPart[] }>('parts', {
+      action: 'purchased',
+      vehicleId,
+    }),
+  createServiceRecord: (input: ServiceInput & { purchasedPartIds: number[] }) =>
+    call<{ record: ServiceRecord }>('createServiceRecord', input),
+  serviceRecord: (id: number) =>
+    call<{ record: ServiceRecord }>('getServiceRecord', { id }),
+  serviceRecords: (
+    vehicleId: number,
+    options: { categoryId?: number; before?: ServiceCursor | null } = {},
+  ) =>
+    call<{ records: ServiceRecord[]; next: ServiceCursor | null }>(
+      'getServiceRecords',
+      { vehicleId, ...options },
+    ),
   profile: () => call<Profile>('ensureUser', {}),
   users: (page: number) => call<UserPage>('adminUsers', { page }),
   list: () => call<{ cars: Vehicle[] }>('garage', { action: 'list' }),
